@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         top.addView(menu)
 
         address = EditText(this).apply {
-            hint = "Search or enter website address"; textSize = 15f; singleLine = true
+            hint = "Search or enter website address"; textSize = 15f; setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_GO; setPadding(16, 0, 16, 0)
             background = rounded(Color.WHITE, 28)
