@@ -157,7 +157,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE); setPadding(0, 7, 0, 4)
         }
         val sub = TextView(this).apply {
-            text = "A simpler place to search, discover and browse."; textSize = 13f
+            text = "VPN & IP Tunnel  ·  Browse Freely. Connect Securely."; textSize = 13f
             setTextColor(Color.rgb(226, 239, 245))
         }
         val free = TextView(this).apply {
@@ -323,18 +323,19 @@ class MainActivity : Activity() {
     }
 
     private fun showMenu() {
-        val items = arrayOf("New tab", "New private tab", "Bookmarks", "Add bookmark", "History", "Downloads", "Search engine", "Account & Sync", "Settings")
+        val items = arrayOf("VPN & IP Tunnel", "New tab", "New private tab", "Bookmarks", "Add bookmark", "History", "Downloads", "Search engine", "Account & Sync", "Settings")
         android.app.AlertDialog.Builder(this).setTitle("New Browser").setItems(items) { _, which ->
             when (which) {
-                0 -> addTab(false)
-                1 -> addTab(true)
-                2 -> showSavedItems("Bookmarks", "bookmarks")
-                3 -> addBookmark()
-                4 -> showSavedItems("History", "history")
-                5 -> openDownloads()
-                6 -> chooseSearchEngine()
-                7 -> showAccount()
-                8 -> showSettings()
+                0 -> showVpnCenter()
+                1 -> addTab(false)
+                2 -> addTab(true)
+                3 -> showSavedItems("Bookmarks", "bookmarks")
+                4 -> addBookmark()
+                5 -> showSavedItems("History", "history")
+                6 -> openDownloads()
+                7 -> chooseSearchEngine()
+                8 -> showAccount()
+                9 -> showSettings()
             }
         }.show()
     }
@@ -405,6 +406,22 @@ class MainActivity : Activity() {
                     .setMessage("This build keeps bookmarks, history and preferences locally on your device. No New Browser account is required. Websites you visit may still collect data under their own privacy policies.")
                     .setPositiveButton("OK", null).show()
             }
+            .show()
+    }
+
+
+    /** Informational VPN screen. No fake connection is shown until a real tunnel engine is integrated. */
+    private fun showVpnCenter() {
+        val protocolNames = TunnelProtocol.values().joinToString("\n") { "• ${it.displayName}" }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("New Browser VPN & IP Tunnel")
+            .setMessage(
+                "VPN Engine setup is the next development stage. No VPN tunnel is active in this build.\n\n" +
+                "Planned protocol support:\n$protocolNames\n\n" +
+                "The first implementation will add a real WireGuard tunnel with Android's VPN permission flow. " +
+                "Other protocols will be integrated in later stages using audited open-source engines."
+            )
+            .setPositiveButton("OK", null)
             .show()
     }
 

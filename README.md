@@ -48,3 +48,12 @@ This is a source-code starter update, not a compiled APK. Build and device testi
 - Account & Sync remains guest-first information only; Google OAuth and cloud sync are not active.
 - This is an early WebView starter. Private tabs are not fully isolated from regular WebView cookies/cache. No advanced AdBlock/VPN implementation is claimed.
 - Build and test with GitHub Actions or Android Studio before installing.
+
+
+## Version 0.5.0 — VPN integration foundation
+
+- Updated app version to 0.5.0 (versionCode 5).
+- Added New Browser VPN & IP Tunnel entry in the app menu.
+- Added a protocol/provider catalogue for staged integration: WireGuard, SOCKS5, VLESS, VMess, Trojan, Shadowsocks, and optional user-provided Proton/Mullvad configurations where supported.
+- The VPN screen explicitly states that no tunnel is active yet. This avoids presenting non-functional controls as working VPN features.
+- Real WireGuard engine, Android VPN permission flow, secure configuration storage, and device testing remain the next implementation tasks.
