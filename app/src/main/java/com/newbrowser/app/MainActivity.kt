@@ -3,6 +3,11 @@ package com.newbrowser.app
 import android.Manifest
 import android.app.Activity
 import android.app.DownloadManager
+import android.net.VpnService
+import android.os.Handler
+import android.os.Looper
+import com.wireguard.android.backend.Tunnel
+import java.util.concurrent.Executors
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -47,6 +52,13 @@ class MainActivity : Activity() {
     private val teal = Color.rgb(22, 184, 166)
     private val pale = Color.rgb(229, 248, 245)
     private val permissionRequestCode = 71
+    private val vpnPermissionRequestCode = 72
+    private val configPickerRequestCode = 73
+
+    private val vpnExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var wireGuardManager: WireGuardManager? = null
+    private var vpnBusy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -410,18 +422,191 @@ class MainActivity : Activity() {
     }
 
 
-    /** Informational VPN screen. No fake connection is shown until a real tunnel engine is integrated. */
+    private fun openWireGuardConfigPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(intent, configPickerRequestCode)
+    }
+
+    private fun importWireGuardConfig(uri: Uri) {
+        val manager = wireGuardManager ?: WireGuardManager(this) { state ->
+            mainHandler.post {
+                if (!isFinishing) {
+                    val message = if (state == Tunnel.State.UP) {
+                        "WireGuard connected"
+                    } else {
+                        "WireGuard disconnected"
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.also {
+            wireGuardManager = it
+        }
+
+        vpnExecutor.execute {
+            try {
+                val stream = contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("Cannot open configuration file")
+
+                manager.importConfig(stream)
+
+                mainHandler.post {
+                    Toast.makeText(
+                        this,
+                        "WireGuard configuration imported",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    Toast.makeText(
+                        this,
+                        "Import failed: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun requestWireGuardConnect() {
+        val manager = wireGuardManager
+
+        if (manager == null || !manager.hasConfig()) {
+            Toast.makeText(
+                this,
+                "Import a WireGuard .conf file first",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val permissionIntent = VpnService.prepare(this)
+
+        if (permissionIntent != null) {
+            startActivityForResult(
+                permissionIntent,
+                vpnPermissionRequestCode
+            )
+        } else {
+            startWireGuardTunnel()
+        }
+    }
+
+    private fun startWireGuardTunnel() {
+        val manager = wireGuardManager ?: return
+
+        if (vpnBusy) return
+        vpnBusy = true
+
+        vpnExecutor.execute {
+            try {
+                manager.connect()
+            } catch (e: Exception) {
+                mainHandler.post {
+                    Toast.makeText(
+                        this,
+                        "VPN connection failed: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } finally {
+                mainHandler.post {
+                    vpnBusy = false
+                }
+            }
+        }
+    }
+
+    private fun disconnectWireGuard() {
+        val manager = wireGuardManager
+
+        if (manager == null) {
+            Toast.makeText(this, "No WireGuard tunnel loaded", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (vpnBusy) return
+        vpnBusy = true
+
+        vpnExecutor.execute {
+            try {
+                manager.disconnect()
+            } catch (e: Exception) {
+                mainHandler.post {
+                    Toast.makeText(
+                        this,
+                        "Disconnect failed: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } finally {
+                mainHandler.post {
+                    vpnBusy = false
+                }
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        when (requestCode) {
+            configPickerRequestCode -> {
+                if (resultCode == RESULT_OK) {
+                    data?.data?.let { importWireGuardConfig(it) }
+                }
+            }
+
+            vpnPermissionRequestCode -> {
+                if (resultCode == RESULT_OK) {
+                    startWireGuardTunnel()
+                } else {
+                    Toast.makeText(
+                        this,
+                        "VPN permission was not granted",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
     private fun showVpnCenter() {
-        val protocolNames = TunnelProtocol.values().joinToString("\n") { "• ${it.displayName}" }
+        val configStatus = if (wireGuardManager?.hasConfig() == true) {
+            "Configuration: Imported"
+        } else {
+            "Configuration: Not imported"
+        }
+
+        val options = arrayOf(
+            "Import WireGuard configuration",
+            "Connect WireGuard",
+            "Disconnect WireGuard",
+            "Close"
+        )
+
         android.app.AlertDialog.Builder(this)
             .setTitle("New Browser VPN & IP Tunnel")
             .setMessage(
-                "VPN Engine setup is the next development stage. No VPN tunnel is active in this build.\n\n" +
-                "Planned protocol support:\n$protocolNames\n\n" +
-                "The first implementation will add a real WireGuard tunnel with Android's VPN permission flow. " +
-                "Other protocols will be integrated in later stages using audited open-source engines."
+                "$configStatus\n\n" +
+                "Import a valid WireGuard .conf file before connecting."
             )
-            .setPositiveButton("OK", null)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> openWireGuardConfigPicker()
+                    1 -> requestWireGuardConnect()
+                    2 -> disconnectWireGuard()
+                }
+            }
             .show()
     }
 

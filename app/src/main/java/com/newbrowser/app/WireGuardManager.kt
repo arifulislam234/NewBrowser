@@ -26,6 +26,8 @@ class WireGuardManager(
         config = input.use { Config.parse(it) }
     }
 
+    fun hasConfig(): Boolean = config != null
+
     fun connect() {
         val savedConfig = config
             ?: throw IllegalStateException("Import a WireGuard configuration first")
