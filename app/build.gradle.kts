@@ -6,11 +6,21 @@ plugins {
 android {
     namespace = "com.newbrowser.app"
     compileSdk = 35
+
     defaultConfig {
         applicationId = "com.newbrowser.app"
         minSdk = 23
         targetSdk = 32
         versionCode = 4
         versionName = "0.4.0"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
     }
 }
