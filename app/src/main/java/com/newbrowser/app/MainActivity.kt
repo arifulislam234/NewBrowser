@@ -423,11 +423,30 @@ class MainActivity : Activity() {
 
 
     private fun openWireGuardConfigPicker() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            startActivityForResult(
+                Intent.createChooser(intent, "Select WireGuard configuration"),
+                configPickerRequestCode
+            )
+        } catch (e: Exception) {
+            try {
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                startActivityForResult(intent, configPickerRequestCode)
+            } catch (fallbackError: Exception) {
+                Toast.makeText(
+                    this,
+                    "Cannot open file picker: ${fallbackError.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
-        startActivityForResult(intent, configPickerRequestCode)
     }
 
     private fun importWireGuardConfig(uri: Uri) {
