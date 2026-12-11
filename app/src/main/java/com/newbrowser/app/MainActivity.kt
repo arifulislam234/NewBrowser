@@ -621,7 +621,10 @@ class MainActivity : Activity() {
             )
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> openWireGuardConfigPicker()
+                    0 -> {
+                        Toast.makeText(this, "Import selected", Toast.LENGTH_SHORT).show()
+                        openWireGuardConfigPicker()
+                    }
                     1 -> requestWireGuardConnect()
                     2 -> disconnectWireGuard()
                 }
