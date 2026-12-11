@@ -606,28 +606,23 @@ class MainActivity : Activity() {
             "Configuration: Not imported"
         }
 
-        val options = arrayOf(
-            "Import WireGuard configuration",
-            "Connect WireGuard",
-            "Disconnect WireGuard",
-            "Close"
-        )
-
         android.app.AlertDialog.Builder(this)
             .setTitle("New Browser VPN & IP Tunnel")
             .setMessage(
                 "$configStatus\n\n" +
                 "Import a valid WireGuard .conf file before connecting."
             )
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        Toast.makeText(this, "Import selected", Toast.LENGTH_SHORT).show()
-                        openWireGuardConfigPicker()
-                    }
-                    1 -> requestWireGuardConnect()
-                    2 -> disconnectWireGuard()
-                }
+            .setPositiveButton("Import") { _, _ ->
+                Toast.makeText(
+                    this, "Import selected", Toast.LENGTH_SHORT
+                ).show()
+                openWireGuardConfigPicker()
+            }
+            .setNeutralButton("Connect") { _, _ ->
+                requestWireGuardConnect()
+            }
+            .setNegativeButton("Disconnect") { _, _ ->
+                disconnectWireGuard()
             }
             .show()
     }
