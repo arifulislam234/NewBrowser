@@ -271,6 +271,21 @@ class MainActivity : Activity() {
                     }
                 }
 
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): android.webkit.WebResourceResponse? {
+                    val url = request?.url?.toString() ?: return null
+                    if (prefs.getBoolean("block_ads_trackers", true) && TrackerBlocker.isBlocked(url)) {
+                        return android.webkit.WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            java.io.ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
+                    return null
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val target = request?.url ?: return false
                     if (target.scheme.equals("http", ignoreCase = true)) {
@@ -662,7 +677,8 @@ class MainActivity : Activity() {
             "Clear browsing history",
             "Clear bookmarks",
             "Clear website cookies",
-            "Account & Sync information"
+            "Account & Sync information",
+            "Ad & Tracker Blocker: " + if (prefs.getBoolean("block_ads_trackers", true)) "ON" else "OFF"
         )
         android.app.AlertDialog.Builder(this)
             .setTitle("Settings")
@@ -682,6 +698,16 @@ class MainActivity : Activity() {
                         }
                         .setNegativeButton("Cancel", null).show()
                     4 -> showAccount()
+                    5 -> {
+                        val enabled = prefs.getBoolean("block_ads_trackers", true)
+                        prefs.edit().putBoolean("block_ads_trackers", !enabled).apply()
+                        Toast.makeText(
+                            this,
+                            if (!enabled) "Ad & Tracker Blocker enabled" else "Ad & Tracker Blocker disabled",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        showSettings()
+                    }
                 }
             }
             .setNegativeButton("Close", null)
