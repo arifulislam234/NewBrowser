@@ -256,7 +256,30 @@ class MainActivity : Activity() {
                     if (view == activeWebView()) address.setText(url ?: "")
                     if (!privateMode && !url.isNullOrBlank()) saveHistory(url, view?.title ?: url)
                 }
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = false
+                override fun onReceivedSslError(
+                    view: WebView?,
+                    handler: android.webkit.SslErrorHandler?,
+                    error: android.net.http.SslError?
+                ) {
+                    handler?.cancel()
+                    if (view == activeWebView()) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Secure connection failed. Connection blocked.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val target = request?.url ?: return false
+                    if (target.scheme.equals("http", ignoreCase = true)) {
+                        val secureUrl = target.buildUpon().scheme("https").build()
+                        view?.loadUrl(secureUrl.toString())
+                        return true
+                    }
+                    return false
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onReceivedTitle(view: WebView?, title: String?) {
@@ -288,6 +311,8 @@ class MainActivity : Activity() {
         if (query.isEmpty()) return
         val url = when {
             query.contains(" ") -> searchUrl(query)
+            query.startsWith("http://", ignoreCase = true) ->
+                "https://" + query.substring(7)
             !query.contains("://") && query.contains(".") -> "https://$query"
             !query.contains("://") -> searchUrl(query)
             else -> query
